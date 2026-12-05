@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ContentLab — бронирование съемочных залов</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a href="index.html" class="logo">ContentLab</a>
+    <nav>
+      <a href="#halls">Залы</a>
+      <a href="#benefits">Преимущества</a>
+      <a href="login.html" id="loginLink">Войти</a>
+    </nav>
+  </header>
+
+  <section class="slider" id="halls">
+  <div class="slides" id="slides">
+
+    <div class="slide" style="background-image:url('images/photo_2026-12-04_08-51-14.jpg')">
+      <h2>Зал с циклорамой</h2>
+      <p>2500 ₽ / час · идеален для предметной и fashion-съёмки</p>
+      <a href="booking.html?hall=Зал с циклорамой" class="btn btn-primary" style="align-self:flex-start;">Забронировать</a>
+    </div>
+
+    <div class="slide" style="background-image:url('images/photo_2026-12-04_08-51-24.jpg')">
+      <h2>Неоновая комната</h2>
+      <p>3000 ₽ / час · RGB-свет и дым-машина</p>
+      <a href="booking.html?hall=Неоновая комната" class="btn btn-primary" style="align-self:flex-start;">Забронировать</a>
+    </div>
+
+    <div class="slide" style="background-image:url('images/photo_2026-12-04_08-51-32.jpg')">
+      <h2>Интерьерный зал</h2>
+      <p>2200 ₽ / час · уютные фотозоны и мягкий свет</p>
+      <a href="booking.html?hall=Интерьерный зал" class="btn btn-primary" style="align-self:flex-start;">Забронировать</a>
+    </div>
+
+  </div>
+  <button class="slider-prev" aria-label="Назад">‹</button>
+  <button class="slider-next" aria-label="Вперед">›</button>
+  <div class="slider-dots" id="dots"></div>
+</section>
+    </div>
+    <button class="slider-prev" aria-label="Назад">‹</button>
+    <button class="slider-next" aria-label="Вперед">›</button>
+    <div class="slider-dots" id="dots"></div>
+  </section>
+
+  <section id="benefits" class="container benefits">
+    <h2>Почему выбирают ContentLab</h2>
+    <div class="grid-3">
+      <div class="card"><h3>🎬 Оборудование</h3><p>Профессиональный свет, циклорама, RGB-системы и дым-машины.</p></div>
+      <div class="card"><h3>⚡ Быстро</h3><p>Заявка оформляется в пару кликов, подтверждение — в течение часа.</p></div>
+      <div class="card"><h3>💳 Удобная оплата</h3><p>Очно при посещении или переводом по СБП.</p></div>
+    </div>
+  </section>
+
+  <footer class="container" style="padding:2rem 1rem;text-align:center;color:#636e72;font-size:.9rem;">
+    <p>© ContentLab, 2024. Работаем ежедневно с 09:00 до 22:00.</p>
+    <p><a href="privacy.html" target="_blank">Политика обработки ПДн</a> · <a href="consent.html" target="_blank">Согласие на обработку ПДн</a></p>
+  </footer>
+
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    // Слайдер
+    const slides = document.getElementById('slides');
+    const total = slides.children.length;
+    const dotsBox = document.getElementById('dots');
+    let idx = 0;
+
+    for (let i = 0; i < total; i++) {
+      const b = document.createElement('button');
+      b.onclick = () => go(i);
+      dotsBox.appendChild(b);
+    }
+    const dots = [...dotsBox.children];
+
+    function go(i) {
+      idx = (i + total) % total;
+      slides.style.transform = `translateX(-${idx * 100}%)`;
+      dots.forEach((d, k) => d.classList.toggle('active', k === idx));
+    }
+    document.querySelector('.slider-prev').onclick = () => go(idx - 1);
+    document.querySelector('.slider-next').onclick = () => go(idx + 1);
+    setInterval(() => go(idx + 1), 6000);
+    go(0);
+  </script>
+</body>
+</html>

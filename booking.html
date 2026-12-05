@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Новая заявка — ContentLab</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a href="index.html" class="logo">ContentLab</a>
+    <nav>
+      <a href="cabinet.html">Личный кабинет</a>
+      <a href="#" id="logoutBtn">Выйти</a>
+    </nav>
+  </header>
+
+  <main class="container" style="max-width:640px;padding-top:2rem;">
+    <h1>Оформить заявку</h1>
+    <form id="bookingForm" class="card-form" novalidate>
+
+      <label>Съемочный зал
+        <select name="hall" required>
+          <option value="">— выберите зал —</option>
+          <option>Зал с циклорамой</option>
+          <option>Неоновая комната</option>
+          <option>Интерьерный зал</option>
+        </select>
+        <span class="error" data-for="hall"></span>
+      </label>
+
+      <label>Дата и время начала
+        <input type="datetime-local" name="dateStart" id="dateStart" required>
+        <span class="error" data-for="dateStart"></span>
+      </label>
+
+      <label>Дополнительные опции
+        <select name="options" multiple size="3">
+          <option>Базовый свет</option>
+          <option>Цветной свет RGB</option>
+          <option>Дым-машина</option>
+        </select>
+        <small style="color:#636e72;">Удерживайте Ctrl / Cmd для выбора нескольких</small>
+      </label>
+
+      <fieldset>
+        <legend>Способ оплаты</legend>
+        <label class="radio-row"><input type="radio" name="payment" value="Очно"> Очно при посещении</label>
+        <label class="radio-row"><input type="radio" name="payment" value="СБП"> Перевод по СБП</label>
+        <span class="error" data-for="payment"></span>
+      </fieldset>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;">Отправить заявку</button>
+    </form>
+  </main>
+
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    const user = Auth.current();
+    if (!user || user.role !== 'user') location.href = 'login.html';
+
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    document.getElementById('dateStart').min = now.toISOString().slice(0, 16);
+
+    const preset = new URLSearchParams(location.search).get('hall');
+    if (preset) document.querySelector('[name="hall"]').value = preset;
+
+    document.getElementById('bookingForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const f = e.target;
+      f.querySelectorAll('.error').forEach(x => x.textContent = '');
+
+      const hall = f.elements.hall.value;
+      const dateStart = f.elements.dateStart.value;
+      const payment = f.querySelector('input[name="payment"]:checked')?.value;
+      const options = [...f.elements.options.selectedOptions].map(o => o.value);
+
+      let ok = true;
+      if (!hall) { f.querySelector('.error[data-for="hall"]').textContent = 'Выберите зал'; ok = false; }
+      if (!dateStart) { f.querySelector('.error[data-for="dateStart"]').textContent = 'Укажите дату и время'; ok = false; }
+      else if (new Date(dateStart) <= new Date()) { f.querySelector('.error[data-for="dateStart"]').textContent = 'Дата не может быть в прошлом'; ok = false; }
+      if (!payment) { f.querySelector('.error[data-for="payment"]').textContent = 'Выберите способ оплаты'; ok = false; }
+      if (!ok) return;
+
+      const bookings = DB.get('bookings');
+      bookings.push({
+        id: DB.id(),
+        userId: user.id,
+        hall, dateStart, payment, options,
+        status: 'Новая',
+        createdAt: new Date().toISOString()
+      });
+      DB.set('bookings', bookings);
+      alert('Заявка отправлена администратору!');
+      location.href = 'cabinet.html';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Админ-панель — ContentLab</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a href="index.html" class="logo">ContentLab · Admin</a>
+    <nav><a href="#" id="logoutBtn">Выйти</a></nav>
+  </header>
+
+  <main class="container" style="padding:1.5rem 1rem;">
+    <h1>Дашборд</h1>
+
+    <section class="kpi-grid">
+      <div class="kpi"><span id="kpiTotal">0</span><small>Всего заявок</small></div>
+      <div class="kpi"><span id="kpiNew">0</span><small>Новых</small></div>
+      <div class="kpi"><span id="kpiToday">0</span><small>Съемок сегодня</small></div>
+      <div class="kpi"><span id="kpiPaid">0%</span><small>Оплачено (СБП)</small></div>
+    </section>
+
+    <section class="charts">
+      <div class="chart-card"><canvas id="hallChart"></canvas></div>
+      <div class="chart-card"><canvas id="dayChart"></canvas></div>
+    </section>
+
+    <h2>Заявки</h2>
+    <div class="filters">
+      <select id="fStatus">
+        <option value="">Все статусы</option>
+        <option>Новая</option><option>Съемка назначена</option>
+        <option>Завершено</option><option>Отменено</option>
+      </select>
+      <select id="fHall">
+        <option value="">Все залы</option>
+        <option>Зал с циклорамой</option><option>Неоновая комната</option>
+        <option>Интерьерный зал</option>
+      </select>
+      <input type="date" id="fDate">
+      <input type="search" id="fSearch" placeholder="Поиск по ФИО/телефону">
+      <label class="switch">
+        <input type="checkbox" id="viewToggle"> Карточки вместо таблицы
+      </label>
+    </div>
+
+    <div id="tableView" class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ФИО</th><th>Телефон</th><th>Зал</th><th>Дата</th><th>Оплата</th><th>Статус</th></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div id="cardsView" class="grid-3" style="display:none;"></div>
+  </main>
+
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    const admin = Auth.current();
+    if (!admin || admin.role !== 'admin') location.href = 'login.html';
+
+    let hallChart, dayChart;
+
+    function updateKPI() {
+      const bookings = DB.get('bookings');
+      const today = new Date(); today.setHours(0,0,0,0);
+      const tomorrow = new Date(today.getTime() + 86400000);
+
+      document.getElementById('kpiTotal').textContent = bookings.length;
+      document.getElementById('kpiNew').textContent = bookings.filter(b => b.status === 'Новая').length;
+      document.getElementById('kpiToday').textContent = bookings.filter(b => {
+        const d = new Date(b.dateStart);
+        return b.status === 'Съемка назначена' && d >= today && d < tomorrow;
+      }).length;
+      const paid = bookings.filter(b => b.payment === 'СБП').length;
+      document.getElementById('kpiPaid').textContent = bookings.length ? Math.round(paid/bookings.length*100) + '%' : '0%';
+    }
+
+    function updateCharts() {
+      const bookings = DB.get('bookings');
+      const halls = ['Зал с циклорамой', 'Неоновая комната', 'Интерьерный зал'];
+      const hallCounts = halls.map(h => bookings.filter(b => b.hall === h).length);
+      const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+      const dayCounts = [0,0,0,0,0,0,0];
+      bookings.forEach(b => {
+        const idx = (new Date(b.createdAt).getDay() + 6) % 7;
+        dayCounts[idx]++;
+      });
+
+      hallChart?.destroy();
+      dayChart?.destroy();
+
+      hallChart = new Chart(document.getElementById('hallChart'), {
+        type: 'doughnut',
+        data: { labels: halls, datasets: [{ data: hallCounts,
+          backgroundColor: ['#6c5ce7','#00cec9','#fd79a8'] }] },
+        options: { plugins: { legend: { position: 'bottom' } } }
+      });
+
+      dayChart = new Chart(document.getElementById('dayChart'), {
+        type: 'line',
+        data: { labels: days, datasets: [{ label: 'Заявки', data: dayCounts,
+          borderColor: '#6c5ce7', backgroundColor: 'rgba(108,92,231,.15)', fill: true, tension: .3 }] },
+        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+      });
+    }
+
+    function renderTable() {
+      const status = document.getElementById('fStatus').value;
+      const hall = document.getElementById('fHall').value;
+      const date = document.getElementById('fDate').value;
+      const q = document.getElementById('fSearch').value.trim().toLowerCase();
+      const users = DB.get('users');
+      const bookings = DB.get('bookings');
+
+      let list = bookings.map(b => ({ ...b, user: users.find(u => u.id === b.userId) }));
+      if (status) list = list.filter(b => b.status === status);
+      if (hall) list = list.filter(b => b.hall === hall);
+      if (date) list = list.filter(b => new Date(b.dateStart).toISOString().slice(0, 10) === date);
+      if (q) list = list.filter(b => b.user && (b.user.fullName.toLowerCase().includes(q) || b.user.phone.includes(q)));
+
+      list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+      document.getElementById('tbody').innerHTML = list.map(b => `
+        <tr>
+          <td>${b.user?.fullName || '—'}</td>
+          <td>${b.user?.phone || '—'}</td>
+          <td>${b.hall}</td>
+          <td>${new Date(b.dateStart).toLocaleString('ru-RU')}</td>
+          <td>${b.payment}</td>
+          <td>
+            <select data-id="${b.id}" class="statusSelect">
+              ${['Новая','Съемка назначена','Завершено','Отменено'].map(s =>
+                `<option ${s === b.status ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
+        </tr>`).join('');
+
+      document.getElementById('cardsView').innerHTML = list.map(b => `
+        <article class="card">
+          <h3>${b.user?.fullName || '—'}</h3>
+          <p>${b.user?.phone || '—'}</p>
+          <p><b>${b.hall}</b></p>
+          <p>${new Date(b.dateStart).toLocaleString('ru-RU')}</p>
+          <p>Оплата: ${b.payment}</p>
+          <select data-id="${b.id}" class="statusSelect">
+            ${['Новая','Съемка назначена','Завершено','Отменено'].map(s =>
+              `<option ${s === b.status ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </article>`).join('');
+
+      document.querySelectorAll('.statusSelect').forEach(sel => {
+        sel.onchange = () => {
+          const bookings = DB.get('bookings');
+          const b = bookings.find(x => x.id === sel.dataset.id);
+          if (b) { b.status = sel.value; DB.set('bookings', bookings); updateKPI(); updateCharts(); }
+        };
+      });
+    }
+
+    ['fStatus','fHall','fDate','fSearch'].forEach(id =>
+      document.getElementById(id).addEventListener('input', renderTable)
+    );
+
+    document.getElementById('viewToggle').addEventListener('change', e => {
+      document.getElementById('tableView').style.display = e.target.checked ? 'none' : '';
+      document.getElementById('cardsView').style.display = e.target.checked ? '' : 'none';
+    });
+
+    updateKPI();
+    updateCharts();
+    renderTable();
+  </script>
+</body>
+</html>

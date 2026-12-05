@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход — ContentLab</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <h1>Вход в систему</h1>
+    <form id="loginForm" novalidate>
+      <label>Логин
+        <input name="login" autocomplete="username">
+        <span class="error" data-for="login"></span>
+      </label>
+      <label>Пароль
+        <input name="password" type="password" autocomplete="current-password">
+        <span class="error" data-for="password"></span>
+      </label>
+      <button class="btn btn-primary" type="submit" style="width:100%;">Войти</button>
+      <a class="auth-switch" href="register.html">Еще не зарегистрированы? Регистрация</a>
+    </form>
+  </main>
+
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    const form = document.getElementById('loginForm');
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      form.querySelectorAll('.error').forEach(x => x.textContent = '');
+      form.querySelectorAll('input').forEach(x => x.classList.remove('is-invalid'));
+
+      const login = form.elements.login.value.trim();
+      const password = form.elements.password.value;
+
+      if (!login) {
+        form.querySelector('.error[data-for="login"]').textContent = 'Введите логин';
+        form.elements.login.classList.add('is-invalid');
+        return;
+      }
+      if (!password) {
+        form.querySelector('.error[data-for="password"]').textContent = 'Введите пароль';
+        form.elements.password.classList.add('is-invalid');
+        return;
+      }
+
+      try {
+        // Обратите внимание: убрали слово await, так как теперь код работает моментально
+        const user = Auth.login(login, password);
+        location.href = user.role === 'admin' ? 'admin.html' : 'cabinet.html';
+      } catch (ex) {
+        form.querySelector('.error[data-for="login"]').textContent = ex.message;
+        form.elements.login.classList.add('is-invalid');
+        form.elements.password.classList.add('is-invalid');
+      }
+    });
+  </script>
+</body>
+</html>
+</body>
+</html>

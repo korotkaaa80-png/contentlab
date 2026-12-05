@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Регистрация — ContentLab</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <h1>Создать аккаунт</h1>
+    <form id="regForm" novalidate>
+
+      <label>Логин (латиница и цифры, ≥ 6)
+        <input name="login" autocomplete="username">
+        <span class="error" data-for="login"></span>
+      </label>
+
+      <label>Пароль (≥ 8 символов)
+        <input name="password" type="password" autocomplete="new-password">
+        <span class="error" data-for="password"></span>
+      </label>
+
+      <label>ФИО
+        <input name="fullName">
+        <span class="error" data-for="fullName"></span>
+      </label>
+
+      <label>Телефон
+        <input name="phone" placeholder="+7(999)123-45-67">
+        <span class="error" data-for="phone"></span>
+      </label>
+
+      <label>Email
+        <input name="email" type="email">
+        <span class="error" data-for="email"></span>
+      </label>
+
+      <label class="checkbox-row">
+        <input type="checkbox" name="consentPD">
+        <span>Я даю согласие на обработку моих персональных данных
+          (<a href="consent.html" target="_blank">подробнее</a>).
+          <a href="privacy.html" target="_blank">Политика обработки ПДн</a>
+        </span>
+        <span class="error" data-for="consentPD"></span>
+      </label>
+
+      <button class="btn btn-primary" type="submit" style="width:100%;">Создать пользователя</button>
+      <a class="auth-switch" href="login.html">Уже зарегистрированы? Войти</a>
+    </form>
+  </main>
+
+  <!-- Подключаем наши скрипты -->
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/common.js"></script> <!-- Важно: здесь лежит функция showToast -->
+  
+  <script>
+    const form = document.getElementById('regForm');
+    const reLogin = /^[a-zA-Z0-9]{6,}$/;
+    const rePhone = /^\+7\(\d{3}\)\d{3}-\d{2}-\d{2}$/;
+    const reEmail = /^\S+@\S+\.\S+$/;
+    const reName  = /^[А-Яа-яЁё\s]+$/;
+
+    function err(name, msg) {
+      const e = form.querySelector(`.error[data-for="${name}"]`);
+      const inp = form.elements[name];
+      if (msg) { e.textContent = msg; inp?.classList.add('is-invalid'); }
+      else { e.textContent = ''; inp?.classList.remove('is-invalid'); }
+    }
+
+    function validate(data) {
+      let ok = true;
+      const set = (n, m) => { err(n, m); if (m) ok = false; };
+      set('login', reLogin.test(data.login) ? '' : 'Логин: только латиница и цифры, от 6 символов');
+      set('password', data.password.length >= 8 ? '' : 'Пароль: минимум 8 символов');
+      set('fullName', reName.test(data.fullName.trim()) ? '' : 'ФИО: только кириллица и пробелы');
+      set('phone', rePhone.test(data.phone) ? '' : 'Формат: +7(ХХХ)ХХХ-ХХ-ХХ');
+      set('email', reEmail.test(data.email) ? '' : 'Некорректный email');
+      set('consentPD', data.consentPD ? '' : 'Необходимо согласие на обработку ПДн');
+      return ok;
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const data = {
+        login: form.elements.login.value.trim(),
+        password: form.elements.password.value,
+        fullName: form.elements.fullName.value.trim(),
+        phone: form.elements.phone.value.trim(),
+        email: form.elements.email.value.trim(),
+        consentPD: form.elements.consentPD.checked
+      };
+      
+      if (!validate(data)) return;
+
+      try {
+        // Регистрируем (без await, так как хеширование теперь синхронное)
+        Auth.register(data);
+        
+        // Показываем красивое уведомление
+        showToast('Пользователь создан! Теперь войдите.', 'success');
+        
+        // Ждем 1.5 секунды, чтобы пользователь увидел уведомление, и перекидываем на вход
+        setTimeout(() => {
+          location.href = 'login.html';
+        }, 1500);
+        
+      } catch (ex) {
+        err('login', ex.message);
+      }
+    });
+  </script>
+</body>
+</html>
