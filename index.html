@@ -11,13 +11,17 @@
     <a href="index.html" class="logo">ContentLab</a>
     <nav>
       <a href="#halls">Залы</a>
+<<<<<<< HEAD
       <a href="#reviews">Отзывы</a>
+=======
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
       <a href="#benefits">Преимущества</a>
       <a href="login.html" id="loginLink">Войти</a>
     </nav>
   </header>
 
   <section class="slider" id="halls">
+<<<<<<< HEAD
     <div class="slides" id="slides">
 
       <div class="slide" style="background-image:url('images/photo_2026-12-04_08-51-14.jpg')">
@@ -47,6 +51,33 @@
         </div>
       </div>
 
+=======
+  <div class="slides" id="slides">
+
+    <div class="slide" style="background-image:url('images/photo_2026-12-04_08-51-14.jpg')">
+      <h2>Зал с циклорамой</h2>
+      <p>2500 ₽ / час · идеален для предметной и fashion-съёмки</p>
+      <a href="booking.html?hall=Зал с циклорамой" class="btn btn-primary" style="align-self:flex-start;">Забронировать</a>
+    </div>
+
+    <div class="slide" style="background-image:url('images/photo_2026-12-04_08-51-24.jpg')">
+      <h2>Неоновая комната</h2>
+      <p>3000 ₽ / час · RGB-свет и дым-машина</p>
+      <a href="booking.html?hall=Неоновая комната" class="btn btn-primary" style="align-self:flex-start;">Забронировать</a>
+    </div>
+
+    <div class="slide" style="background-image:url('images/photo_2026-12-04_08-51-32.jpg')">
+      <h2>Интерьерный зал</h2>
+      <p>2200 ₽ / час · уютные фотозоны и мягкий свет</p>
+      <a href="booking.html?hall=Интерьерный зал" class="btn btn-primary" style="align-self:flex-start;">Забронировать</a>
+    </div>
+
+  </div>
+  <button class="slider-prev" aria-label="Назад">‹</button>
+  <button class="slider-next" aria-label="Вперед">›</button>
+  <div class="slider-dots" id="dots"></div>
+</section>
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
     </div>
     <button class="slider-prev" aria-label="Назад">‹</button>
     <button class="slider-next" aria-label="Вперед">›</button>
@@ -62,16 +93,20 @@
     </div>
   </section>
 
+<<<<<<< HEAD
   <section id="reviews" class="container" style="padding:2rem 1rem;">
     <h2>Отзывы клиентов</h2>
     <div id="reviewsList" class="grid-3" style="margin-top:1.5rem;"></div>
   </section>
 
+=======
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
   <footer class="container" style="padding:2rem 1rem;text-align:center;color:#636e72;font-size:.9rem;">
     <p>© ContentLab, 2024. Работаем ежедневно с 09:00 до 22:00.</p>
     <p><a href="privacy.html" target="_blank">Политика обработки ПДн</a> · <a href="consent.html" target="_blank">Согласие на обработку ПДн</a></p>
   </footer>
 
+<<<<<<< HEAD
   <!-- Модалка зала -->
   <dialog id="hallModal" class="modal">
     <h2 id="modalHallName"></h2>
@@ -87,11 +122,17 @@
     </div>
   </dialog>
 
+=======
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
   <script src="js/db.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/common.js"></script>
   <script>
+<<<<<<< HEAD
     // ===== Слайдер =====
+=======
+    // Слайдер
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
     const slides = document.getElementById('slides');
     const total = slides.children.length;
     const dotsBox = document.getElementById('dots');
@@ -113,6 +154,7 @@
     document.querySelector('.slider-next').onclick = () => go(idx + 1);
     setInterval(() => go(idx + 1), 6000);
     go(0);
+<<<<<<< HEAD
 
     // ===== Модалка зала =====
     function openHallModal(hallId) {
@@ -157,6 +199,8 @@
     }
 
     renderReviews();
+=======
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
   </script>
 </body>
 </html>

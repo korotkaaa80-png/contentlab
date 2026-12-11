@@ -17,6 +17,7 @@
 
   <main class="container" style="padding:2rem 1rem;">
     <h1 id="hello"></h1>
+<<<<<<< HEAD
 
     <div class="tabs" style="display:flex;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap;">
       <button class="btn tab-btn btn-primary" data-tab="bookings">Мои заявки</button>
@@ -84,6 +85,14 @@
   <dialog id="reviewDialog" class="modal">
     <form method="dialog" id="reviewForm">
       <h2 id="reviewTitle">Оставить отзыв</h2>
+=======
+    <div id="bookingsList" class="grid-3"></div>
+  </main>
+
+  <dialog id="reviewDialog" class="modal">
+    <form method="dialog" id="reviewForm">
+      <h2>Оставить отзыв</h2>
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
       <label>Оценка
         <select name="rating" required>
           <option value="5">5 — отлично</option>
@@ -112,6 +121,7 @@
     document.getElementById('hello').textContent = 'Здравствуйте, ' + user.fullName;
 
     let currentBookingId = null;
+<<<<<<< HEAD
     let editingReviewId = null;
 
     // ---- Вкладки ----
@@ -127,6 +137,10 @@
 
     // ---- Рендер заявок ----
     function renderBookings() {
+=======
+
+    function render() {
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
       const all = DB.get('bookings').filter(b => b.userId === user.id);
       const reviews = DB.get('reviews');
       const box = document.getElementById('bookingsList');
@@ -136,8 +150,11 @@
         return;
       }
 
+<<<<<<< HEAD
       const now = new Date();
 
+=======
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
       box.innerHTML = all
         .slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .map(b => {
@@ -148,6 +165,7 @@
             'Съемка назначена': 'status-ok',
             'Завершено': 'status-done',
             'Отменено': 'status-cancel'
+<<<<<<< HEAD
           }[b.status] || '';
 
           const hoursLeft = (new Date(b.dateStart) - now) / 3600000;
@@ -207,11 +225,31 @@
           editingReviewId = null;
           document.getElementById('reviewTitle').textContent = 'Оставить отзыв';
           document.getElementById('reviewForm').reset();
+=======
+          }[b.status];
+          const canReview = b.status === 'Завершено' && !rev;
+          return `
+            <article class="card">
+              <h3>${b.hall}</h3>
+              <p>${date}</p>
+              <p>Оплата: ${b.payment}</p>
+              ${b.options.length ? `<p>Опции: ${b.options.join(', ')}</p>` : ''}
+              <span class="status ${statusClass}">${b.status}</span>
+              ${rev ? `<div style="margin-top:.75rem;padding:.75rem;background:#f8f9fb;border-radius:10px;"><b>Ваш отзыв:</b> ${'★'.repeat(rev.rating)}${'☆'.repeat(5-rev.rating)}<br>${rev.comment || ''}</div>` : ''}
+              ${canReview ? `<button class="btn btn-primary" data-review="${b.id}" style="margin-top:.75rem;">Оставить отзыв</button>` : ''}
+            </article>`;
+        }).join('');
+
+      box.querySelectorAll('[data-review]').forEach(btn => {
+        btn.onclick = () => {
+          currentBookingId = btn.dataset.review;
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
           document.getElementById('reviewDialog').showModal();
         };
       });
     }
 
+<<<<<<< HEAD
     // ---- Уведомления ----
     function addNotification(userId, text) {
       const notifs = DB.get('notifications');
@@ -320,10 +358,13 @@
       });
     }
 
+=======
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
     document.getElementById('reviewForm').addEventListener('submit', e => {
       e.preventDefault();
       const dlg = document.getElementById('reviewDialog');
       if (e.submitter?.value === 'cancel') { dlg.close(); return; }
+<<<<<<< HEAD
 
       const f = e.target;
       const reviews = DB.get('reviews');
@@ -413,6 +454,24 @@
     renderBookings();
     renderReviews();
     renderProfile();
+=======
+      const f = e.target;
+      const reviews = DB.get('reviews');
+      reviews.push({
+        id: DB.id(),
+        bookingId: currentBookingId,
+        rating: +f.elements.rating.value,
+        comment: f.elements.comment.value.trim(),
+        createdAt: new Date().toISOString()
+      });
+      DB.set('reviews', reviews);
+      dlg.close();
+      f.reset();
+      render();
+    });
+
+    render();
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
   </script>
 </body>
 </html>

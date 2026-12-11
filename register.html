@@ -50,8 +50,16 @@
     </form>
   </main>
 
+<<<<<<< HEAD
   <script src="js/db.js"></script>
   <script src="js/auth.js"></script>
+=======
+  <!-- Подключаем наши скрипты -->
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/common.js"></script> <!-- Важно: здесь лежит функция showToast -->
+  
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
   <script>
     const form = document.getElementById('regForm');
     const reLogin = /^[a-zA-Z0-9]{6,}$/;
@@ -78,7 +86,11 @@
       return ok;
     }
 
+<<<<<<< HEAD
     form.addEventListener('submit', async e => {
+=======
+    form.addEventListener('submit', e => {
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
       e.preventDefault();
       const data = {
         login: form.elements.login.value.trim(),
@@ -88,12 +100,30 @@
         email: form.elements.email.value.trim(),
         consentPD: form.elements.consentPD.checked
       };
+<<<<<<< HEAD
       if (!validate(data)) return;
 
       try {
         await Auth.register(data);
         alert('Пользователь создан! Теперь войдите.');
         location.href = 'login.html';
+=======
+      
+      if (!validate(data)) return;
+
+      try {
+        // Регистрируем (без await, так как хеширование теперь синхронное)
+        Auth.register(data);
+        
+        // Показываем красивое уведомление
+        showToast('Пользователь создан! Теперь войдите.', 'success');
+        
+        // Ждем 1.5 секунды, чтобы пользователь увидел уведомление, и перекидываем на вход
+        setTimeout(() => {
+          location.href = 'login.html';
+        }, 1500);
+        
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
       } catch (ex) {
         err('login', ex.message);
       }

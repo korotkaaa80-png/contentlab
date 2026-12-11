@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 // Общие утилиты + XSS-защита + центр уведомлений + кастомные алерты
 window.escapeHTML = function(str) {
   if (str === null || str === undefined) return '';
@@ -73,17 +74,27 @@ document.addEventListener('DOMContentLoaded', () => {
   const user = Auth.current();
 
   // 2. Кнопка "Выйти"
+=======
+// Общие утилиты
+document.addEventListener('DOMContentLoaded', () => {
+  const user = Auth.current();
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
   const logoutBtn = document.getElementById('logoutBtn');
   if (logoutBtn) {
     logoutBtn.onclick = e => { e.preventDefault(); Auth.logout(); };
   }
 
+<<<<<<< HEAD
   // 3. Ссылка в шапке (Личный кабинет / Админ-панель)
+=======
+  // На главной: если вошёл — показываем «Личный кабинет»
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
   const loginLink = document.getElementById('loginLink');
   if (loginLink && user) {
     loginLink.textContent = user.role === 'admin' ? 'Админ-панель' : 'Личный кабинет';
     loginLink.href = user.role === 'admin' ? 'admin.html' : 'cabinet.html';
   }
+<<<<<<< HEAD
 
   // 4. Центр уведомлений (колокольчик)
   if (user && user.role === 'user') {
@@ -145,3 +156,50 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 });
+=======
+});
+// ===== Функция для красивых всплывающих уведомлений =====
+function showToast(message, type = 'success') {
+  // Создаем контейнер, если его еще нет
+  let container = document.querySelector('.toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+
+  // Иконки для разных типов
+  const icons = {
+    success: '✅',
+    error: '❌',
+    warning: '⚠️',
+    info: 'ℹ️'
+  };
+
+  // Создаем само уведомление
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.innerHTML = `
+    <span class="toast-icon">${icons[type] || icons.success}</span>
+    <span class="toast-text">${message}</span>
+    <button class="toast-close">&times;</button>
+  `;
+
+  container.appendChild(toast);
+
+  // Плавное появление (срабатывает небольшая задержка для анимации)
+  setTimeout(() => toast.classList.add('show'), 10);
+
+  // Функция удаления
+  const removeToast = () => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 300);
+  };
+
+  // Закрытие по клику на крестик
+  toast.querySelector('.toast-close').onclick = removeToast;
+
+  // Автоматическое скрытие через 4 секунды
+  setTimeout(removeToast, 4000);
+}
+>>>>>>> c8facae14dbe8518b882f100a2349812390cd2f6
