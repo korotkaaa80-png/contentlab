@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Админ-панель — ContentLab</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a href="index.html" class="logo">ContentLab · Admin</a>
+    <nav><a href="#" id="logoutBtn">Выйти</a></nav>
+  </header>
+
+  <main class="container" style="padding:1.5rem 1rem;">
+    <div class="tabs" style="display:flex;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap;">
+      <button class="btn tab-btn btn-primary" data-tab="dashboard">Дашборд</button>
+      <button class="btn tab-btn" data-tab="bookings">Заявки</button>
+      <button class="btn tab-btn" data-tab="halls">Залы</button>
+      <button class="btn tab-btn" data-tab="services">Услуги</button>
+      <button class="btn tab-btn" data-tab="promos">Промокоды</button>
+      <button class="btn tab-btn" data-tab="reviews">Отзывы</button>
+    </div>
+
+    <!-- ========== ДАШБОРД ========== -->
+    <section id="tab-dashboard">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+        <h1>Дашборд</h1>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+          <select id="periodSelect" style="padding:.55rem .75rem;border:1px solid var(--border);border-radius:10px;background:#fff;">
+            <option value="today">За сегодня</option>
+            <option value="week">За неделю</option>
+            <option value="month" selected>За месяц</option>
+            <option value="all">За всё время</option>
+            <option value="custom">Произвольный период</option>
+          </select>
+          <input type="date" id="dateFrom" style="display:none;padding:.55rem;border:1px solid var(--border);border-radius:10px;">
+          <input type="date" id="dateTo" style="display:none;padding:.55rem;border:1px solid var(--border);border-radius:10px;">
+        </div>
+      </div>
+
+      <section class="kpi-grid" style="margin-top:1rem;">
+        <div class="kpi"><span id="kpiTotal">0</span><small>Всего заявок</small></div>
+        <div class="kpi"><span id="kpiNew">0</span><small>Новых</small></div>
+        <div class="kpi"><span id="kpiLoad">0%</span><small>Загруженность залов</small></div>
+        <div class="kpi"><span id="kpiPopular" style="font-size:1.2rem;">—</span><small>Популярная услуга</small></div>
+      </section>
+
+      <section class="charts">
+        <div class="chart-card"><canvas id="hallChart"></canvas></div>
+        <div class="chart-card"><canvas id="dayChart"></canvas></div>
+      </section>
+      <section class="charts" style="grid-template-columns:1fr;">
+        <div class="chart-card"><canvas id="revenueChart"></canvas></div>
+      </section>
+    </section>
+
+    <!-- ========== ЗАЯВКИ ========== -->
+    <section id="tab-bookings" style="display:none;">
+      <h1>Заявки</h1>
+      <div class="filters">
+        <select id="fStatus">
+          <option value="">Все статусы</option>
+          <option>Новая</option><option>Съемка назначена</option>
+          <option>Завершено</option><option>Отменено</option>
+        </select>
+        <select id="fHall"><option value="">Все залы</option></select>
+        <input type="date" id="fDate">
+        <input type="search" id="fSearch" placeholder="Поиск по ФИО/телефону">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ФИО</th><th>Телефон</th><th>Зал</th><th>Дата</th><th>Сумма</th><th>Статус</th></tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== ЗАЛЫ ========== -->
+    <section id="tab-halls" style="display:none;">
+      <h1>Управление залами</h1>
+      <div id="hallsList" class="grid-3"></div>
+      <h2 style="margin-top:2rem;">Добавить зал</h2>
+      <form id="hallForm" class="card-form" style="max-width:640px;" novalidate>
+        <label>Название <input name="name" required></label>
+        <label>Базовая цена за час (₽) <input name="basePrice" type="number" min="0" required></label>
+        <label>Описание <textarea name="description" rows="2"></textarea></label>
+        <label>Площадь <input name="area"></label>
+        <label>Высота потолков <input name="height"></label>
+        <label>Оборудование <textarea name="equipment" rows="2"></textarea></label>
+        <label>Правила <textarea name="rules" rows="2"></textarea></label>
+        <label>URL фото <input name="photo" placeholder="images/photo_xxx.jpg"></label>
+        <button class="btn btn-primary" type="submit">Добавить</button>
+      </form>
+    </section>
+
+    <!-- ========== УСЛУГИ ========== -->
+    <section id="tab-services" style="display:none;">
+      <h1>Дополнительные услуги</h1>
+      <div id="servicesList" class="grid-3"></div>
+      <h2 style="margin-top:2rem;">Добавить услугу</h2>
+      <form id="serviceForm" class="card-form" style="max-width:520px;" novalidate>
+        <label>Название <input name="name" required></label>
+        <label>Цена (₽) <input name="price" type="number" min="0" required></label>
+        <button class="btn btn-primary" type="submit">Добавить</button>
+      </form>
+    </section>
+
+    <!-- ========== ПРОМОКОДЫ ========== -->
+    <section id="tab-promos" style="display:none;">
+      <h1>Промокоды</h1>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Код</th><th>Скидка</th><th>Действует до</th><th>Использовано</th><th></th></tr>
+          </thead>
+          <tbody id="promoTbody"></tbody>
+        </table>
+      </div>
+      <h2 style="margin-top:2rem;">Добавить промокод</h2>
+      <form id="promoForm" class="card-form" style="max-width:640px;" novalidate>
+        <label>Код <input name="code" required placeholder="SALE20"></label>
+        <label>Тип скидки
+          <select name="type"><option value="percent">Процент (%)</option><option value="fixed">Фиксированная (₽)</option></select>
+        </label>
+        <label>Размер скидки <input name="discount" type="number" min="1" required></label>
+        <label>Действует до <input name="validUntil" type="date" required></label>
+        <label>Лимит использований <input name="limit" type="number" min="1" value="100" required></label>
+        <button class="btn btn-primary" type="submit">Добавить</button>
+      </form>
+    </section>
+
+    <!-- ========== ОТЗЫВЫ ========== -->
+    <section id="tab-reviews" style="display:none;">
+      <h1>Модерация отзывов</h1>
+      <div id="reviewsList" class="grid-3"></div>
+    </section>
+  </main>
+
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    const admin = Auth.current();
+    if (!admin || admin.role !== 'admin') location.href = 'login.html';
+
+    let hallChart, dayChart, revenueChart;
+
+    // ---- Вкладки ----
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('btn-primary'));
+        btn.classList.add('btn-primary');
+        ['dashboard','bookings','halls','services','promos','reviews'].forEach(t => {
+          document.getElementById('tab-' + t).style.display = t === btn.dataset.tab ? '' : 'none';
+        });
+        if (btn.dataset.tab === 'dashboard') { updateKPI(); updateCharts(); updateRevenueChart(); }
+        if (btn.dataset.tab === 'bookings') renderTable();
+        if (btn.dataset.tab === 'halls') renderHalls();
+        if (btn.dataset.tab === 'services') renderServices();
+        if (btn.dataset.tab === 'promos') renderPromos();
+        if (btn.dataset.tab === 'reviews') renderReviews();
+      };
+    });
+
+    // ---- Фильтр периода ----
+    const periodSelect = document.getElementById('periodSelect');
+    const dateFrom = document.getElementById('dateFrom');
+    const dateTo = document.getElementById('dateTo');
+    periodSelect.onchange = () => {
+      const custom = periodSelect.value === 'custom';
+      dateFrom.style.display = custom ? '' : 'none';
+      dateTo.style.display = custom ? '' : 'none';
+      updateKPI(); updateCharts(); updateRevenueChart();
+    };
+    dateFrom.onchange = dateTo.onchange = () => { updateKPI(); updateCharts(); updateRevenueChart(); };
+
+    function getFilteredBookings() {
+      const period = periodSelect.value;
+      const bookings = DB.get('bookings');
+      const now = new Date();
+
+      return bookings.filter(b => {
+        const d = new Date(b.createdAt);
+        if (period === 'today') return d.toDateString() === now.toDateString();
+        if (period === 'week') return (now - d) < 7 * 86400000;
+        if (period === 'month') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        if (period === 'custom') {
+          const from = dateFrom.value ? new Date(dateFrom.value) : null;
+          const to = dateTo.value ? new Date(dateTo.value + 'T23:59:59') : null;
+          if (from && d < from) return false;
+          if (to && d > to) return false;
+          return true;
+        }
+        return true;
+      });
+    }
+
+    // ---- KPI ----
+    function updateKPI() {
+      const bookings = getFilteredBookings();
+      const allBookings = DB.get('bookings');
+      const halls = DB.get('halls');
+      const services = DB.get('services');
+
+      document.getElementById('kpiTotal').textContent = bookings.length;
+      document.getElementById('kpiNew').textContent = bookings.filter(b => b.status === 'Новая').length;
+
+      // загруженность залов: занятые слоты / (залы × слоты в день × дни)
+      const totalSlots = halls.length * 13 * 30;
+      const occupied = allBookings.filter(b => b.status !== 'Отменено').reduce((s, b) => s + (b.duration || 1), 0);
+      document.getElementById('kpiLoad').textContent = Math.min(100, Math.round(occupied / totalSlots * 100)) + '%';
+
+      // популярная услуга
+      const counts = services.map(s => allBookings.filter(b => b.options?.includes(s.id)).length);
+      const maxIdx = counts.indexOf(Math.max(...counts));
+      document.getElementById('kpiPopular').textContent = counts[maxIdx] > 0 ? services[maxIdx].name : '—';
+    }
+
+    // ---- Графики ----
+    function updateCharts() {
+      const bookings = getFilteredBookings();
+      const halls = DB.get('halls');
+      const hallCounts = halls.map(h => bookings.filter(b => b.hallId === h.id).length);
+      const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+      const dayCounts = [0,0,0,0,0,0,0];
+      bookings.forEach(b => {
+        const idx = (new Date(b.createdAt).getDay() + 6) % 7;
+        dayCounts[idx]++;
+      });
+
+      hallChart?.destroy(); dayChart?.destroy();
+
+      hallChart = new Chart(document.getElementById('hallChart'), {
+        type: 'doughnut',
+        data: { labels: halls.map(h => h.name), datasets: [{ data: hallCounts,
+          backgroundColor: ['#6c5ce7','#00cec9','#fd79a8'] }] },
+        options: { plugins: { legend: { position: 'bottom' } } }
+      });
+
+      dayChart = new Chart(document.getElementById('dayChart'), {
+        type: 'line',
+        data: { labels: days, datasets: [{ label: 'Заявки', data: dayCounts,
+          borderColor: '#6c5ce7', backgroundColor: 'rgba(108,92,231,.15)', fill: true, tension: .3 }] },
+        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+      });
+    }
+
+    function updateRevenueChart() {
+      const bookings = DB.get('bookings');
+      const halls = DB.get('halls');
+      const months = ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+      const revenue = new Array(12).fill(0);
+
+      bookings.filter(b => b.status === 'Съемка назначена' || b.status === 'Завершено').forEach(b => {
+        const m = new Date(b.dateStart).getMonth();
+        if (b.totalPrice) revenue[m] += b.totalPrice;
+        else {
+          const hall = halls.find(h => h.id === b.hallId);
+          if (hall) revenue[m] += hall.basePrice * (b.duration || 1);
+        }
+      });
+
+      revenueChart?.destroy();
+      revenueChart = new Chart(document.getElementById('revenueChart'), {
+        type: 'bar',
+        data: { labels: months, datasets: [{ label: 'Выручка (₽)', data: revenue, backgroundColor: '#6c5ce7' }] },
+        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    // ---- Заявки ----
+    function renderTable() {
+      const status = document.getElementById('fStatus').value;
+      const hall = document.getElementById('fHall').value;
+      const date = document.getElementById('fDate').value;
+      const q = document.getElementById('fSearch').value.trim().toLowerCase();
+      const users = DB.get('users');
+      const bookings = DB.get('bookings');
+
+      let list = bookings.map(b => ({ ...b, user: users.find(u => u.id === b.userId) }));
+      if (status) list = list.filter(b => b.status === status);
+      if (hall) list = list.filter(b => b.hallId === hall);
+      if (date) list = list.filter(b => new Date(b.dateStart).toISOString().slice(0, 10) === date);
+      if (q) list = list.filter(b => b.user && (b.user.fullName.toLowerCase().includes(q) || b.user.phone.includes(q)));
+
+      list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+      document.getElementById('tbody').innerHTML = list.map(b => `
+        <tr>
+          <td>${escapeHTML(b.user?.fullName) || '—'}</td>
+          <td>${escapeHTML(b.user?.phone) || '—'}</td>
+          <td>${escapeHTML(b.hall)}</td>
+          <td>${new Date(b.dateStart).toLocaleString('ru-RU')}</td>
+          <td>${b.totalPrice ? b.totalPrice + ' ₽' : '—'}</td>
+          <td>
+            <select data-id="${b.id}" class="statusSelect">
+              ${['Новая','Съемка назначена','Завершено','Отменено'].map(s =>
+                `<option ${s === b.status ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
+        </tr>`).join('');
+
+      document.querySelectorAll('.statusSelect').forEach(sel => {
+        sel.onchange = () => {
+          const bookings = DB.get('bookings');
+          const b = bookings.find(x => x.id === sel.dataset.id);
+          if (!b) return;
+          b.status = sel.value;
+          DB.set('bookings', bookings);
+
+          const notifs = DB.get('notifications');
+          notifs.push({
+            id: DB.id(),
+            userId: b.userId,
+            text: `Статус вашей заявки на «${b.hall}» изменён на «${sel.value}»`,
+            isRead: false,
+            createdAt: new Date().toISOString()
+          });
+          DB.set('notifications', notifs);
+          updateKPI(); updateCharts(); updateRevenueChart();
+        };
+      });
+    }
+
+    ['fStatus','fHall','fDate','fSearch'].forEach(id =>
+      document.getElementById(id).addEventListener('input', renderTable)
+    );
+
+    // ---- Залы ----
+    function renderHalls() {
+      const halls = DB.get('halls');
+      const fHall = document.getElementById('fHall');
+      fHall.innerHTML = '<option value="">Все залы</option>' +
+        halls.map(h => `<option value="${h.id}">${escapeHTML(h.name)}</option>`).join('');
+
+      document.getElementById('hallsList').innerHTML = halls.map(h => `
+        <article class="card">
+          <h3>${escapeHTML(h.name)}</h3>
+          <p>${escapeHTML(h.description || '')}</p>
+          <p><b>${h.basePrice} ₽/час</b></p>
+          <p>Площадь: ${escapeHTML(h.area || '—')} · Высота: ${escapeHTML(h.height || '—')}</p>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;">
+            <button class="btn" data-edit-hall="${h.id}">Изменить цену</button>
+            <button class="btn" data-del-hall="${h.id}">Удалить</button>
+          </div>
+        </article>`).join('');
+
+      document.querySelectorAll('[data-edit-hall]').forEach(btn => {
+        btn.onclick = () => {
+          const halls = DB.get('halls');
+          const h = halls.find(x => x.id === btn.dataset.editHall);
+          const newPrice = prompt('Новая цена за час (₽):', h.basePrice);
+          if (newPrice !== null && !isNaN(+newPrice)) {
+            h.basePrice = +newPrice;
+            DB.set('halls', halls);
+            renderHalls();
+          }
+        };
+      });
+
+      document.querySelectorAll('[data-del-hall]').forEach(btn => {
+        btn.onclick = () => {
+          if (!confirm('Удалить зал?')) return;
+          const halls = DB.get('halls').filter(x => x.id !== btn.dataset.delHall);
+          DB.set('halls', halls);
+          renderHalls();
+        };
+      });
+    }
+
+    document.getElementById('hallForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const f = e.target;
+      const halls = DB.get('halls');
+      halls.push({
+        id: DB.id(),
+        name: f.elements.name.value.trim(),
+        basePrice: +f.elements.basePrice.value,
+        description: f.elements.description.value.trim(),
+        area: f.elements.area.value.trim(),
+        height: f.elements.height.value.trim(),
+        equipment: f.elements.equipment.value.trim(),
+        rules: f.elements.rules.value.trim(),
+        photo: f.elements.photo.value.trim()
+      });
+      DB.set('halls', halls);
+      f.reset();
+      renderHalls();
+    });
+
+    // ---- Услуги ----
+    function renderServices() {
+      const services = DB.get('services');
+      document.getElementById('servicesList').innerHTML = services.map(s => `
+        <article class="card">
+          <h3>${escapeHTML(s.name)}</h3>
+          <p><b>${s.price} ₽</b></p>
+          <button class="btn" data-del-serv="${s.id}">Удалить</button>
+        </article>`).join('');
+
+      document.querySelectorAll('[data-del-serv]').forEach(btn => {
+        btn.onclick = () => {
+          if (!confirm('Удалить услугу?')) return;
+          DB.set('services', DB.get('services').filter(x => x.id !== btn.dataset.delServ));
+          renderServices();
+        };
+      });
+    }
+
+    document.getElementById('serviceForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const f = e.target;
+      const services = DB.get('services');
+      services.push({ id: DB.id(), name: f.elements.name.value.trim(), price: +f.elements.price.value });
+      DB.set('services', services);
+      f.reset();
+      renderServices();
+    });
+
+    // ---- Промокоды ----
+    function renderPromos() {
+      const promos = DB.get('promoCodes');
+      document.getElementById('promoTbody').innerHTML = promos.map(p => `
+        <tr>
+          <td><b>${escapeHTML(p.code)}</b></td>
+          <td>${p.discount}${p.type === 'percent' ? '%' : ' ₽'}</td>
+          <td>${p.validUntil ? new Date(p.validUntil).toLocaleDateString('ru-RU') : '—'}</td>
+          <td>${p.used || 0} / ${p.limit}</td>
+          <td><button class="btn" data-del-promo="${p.id}">Удалить</button></td>
+        </tr>`).join('');
+
+      document.querySelectorAll('[data-del-promo]').forEach(btn => {
+        btn.onclick = () => {
+          if (!confirm('Удалить промокод?')) return;
+          DB.set('promoCodes', DB.get('promoCodes').filter(x => x.id !== btn.dataset.delPromo));
+          renderPromos();
+        };
+      });
+    }
+
+    document.getElementById('promoForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const f = e.target;
+      const promos = DB.get('promoCodes');
+      promos.push({
+        id: DB.id(),
+        code: f.elements.code.value.trim().toUpperCase(),
+        type: f.elements.type.value,
+        discount: +f.elements.discount.value,
+        validUntil: f.elements.validUntil.value,
+        limit: +f.elements.limit.value,
+        used: 0
+      });
+      DB.set('promoCodes', promos);
+      f.reset();
+      renderPromos();
+    });
+
+    // ---- Отзывы ----
+    function renderReviews() {
+      const reviews = DB.get('reviews');
+      const users = DB.get('users');
+      const bookings = DB.get('bookings');
+
+      if (!reviews.length) {
+        document.getElementById('reviewsList').innerHTML = '<p>Отзывов пока нет.</p>';
+        return;
+      }
+
+      document.getElementById('reviewsList').innerHTML = reviews.map(r => {
+        const u = users.find(x => x.id === r.userId);
+        const b = bookings.find(x => x.id === r.bookingId);
+        const statusColor = r.status === 'approved' ? 'var(--success)' : r.status === 'hidden' ? 'var(--error)' : '#e67e22';
+        return `
+          <article class="card">
+            <h3>${escapeHTML(u?.fullName || '—')}</h3>
+            <p>Зал: ${escapeHTML(b?.hall || '—')}</p>
+            <p>${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</p>
+            <p>${escapeHTML(r.comment || '')}</p>
+            <p><small style="color:${statusColor};">
+              ${r.status === 'approved' ? 'Одобрен' : r.status === 'hidden' ? 'Скрыт' : 'На модерации'}
+            </small></p>
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;">
+              <button class="btn btn-primary" data-approve="${r.id}">Одобрить</button>
+              <button class="btn" data-hide="${r.id}">Скрыть</button>
+            </div>
+          </article>`;
+      }).join('');
+
+      document.querySelectorAll('[data-approve]').forEach(btn => {
+        btn.onclick = () => {
+          const reviews = DB.get('reviews');
+          const r = reviews.find(x => x.id === btn.dataset.approve);
+          if (r) { r.status = 'approved'; DB.set('reviews', reviews); renderReviews(); }
+        };
+      });
+      document.querySelectorAll('[data-hide]').forEach(btn => {
+        btn.onclick = () => {
+          const reviews = DB.get('reviews');
+          const r = reviews.find(x => x.id === btn.dataset.hide);
+          if (r) { r.status = 'hidden'; DB.set('reviews', reviews); renderReviews(); }
+        };
+      });
+    }
+
+    // ---- Старт ----
+    updateKPI();
+    updateCharts();
+    updateRevenueChart();
+    renderHalls();
+  </script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ContentLab — бронирование съемочных залов</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a href="index.html" class="logo">ContentLab</a>
+    <nav>
+      <a href="#halls">Залы</a>
+      <a href="#reviews">Отзывы</a>
+      <a href="#benefits">Преимущества</a>
+      <a href="login.html" id="loginLink">Войти</a>
+    </nav>
+  </header>
+
+  <section class="slider" id="halls">
+    <div class="slides" id="slides">
+
+      <div class="slide" style="background-image:url('images/photo_2026-12-04_08-51-14.jpg')">
+        <h2>Зал с циклорамой</h2>
+        <p>2500 ₽ / час · идеален для предметной и fashion-съёмки</p>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-self:flex-start;">
+          <a href="booking.html?hall=h1" class="btn btn-primary">Забронировать</a>
+          <button class="btn" onclick="openHallModal('h1')">Подробнее о зале</button>
+        </div>
+      </div>
+
+      <div class="slide" style="background-image:url('images/photo_2026-12-04_08-51-24.jpg')">
+        <h2>Неоновая комната</h2>
+        <p>3000 ₽ / час · RGB-свет и дым-машина</p>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-self:flex-start;">
+          <a href="booking.html?hall=h2" class="btn btn-primary">Забронировать</a>
+          <button class="btn" onclick="openHallModal('h2')">Подробнее о зале</button>
+        </div>
+      </div>
+
+      <div class="slide" style="background-image:url('images/photo_2026-12-04_08-51-32.jpg')">
+        <h2>Интерьерный зал</h2>
+        <p>2200 ₽ / час · уютные фотозоны и мягкий свет</p>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-self:flex-start;">
+          <a href="booking.html?hall=h3" class="btn btn-primary">Забронировать</a>
+          <button class="btn" onclick="openHallModal('h3')">Подробнее о зале</button>
+        </div>
+      </div>
+
+    </div>
+    <button class="slider-prev" aria-label="Назад">‹</button>
+    <button class="slider-next" aria-label="Вперед">›</button>
+    <div class="slider-dots" id="dots"></div>
+  </section>
+
+  <section id="benefits" class="container benefits">
+    <h2>Почему выбирают ContentLab</h2>
+    <div class="grid-3">
+      <div class="card"><h3>🎬 Оборудование</h3><p>Профессиональный свет, циклорама, RGB-системы и дым-машины.</p></div>
+      <div class="card"><h3>⚡ Быстро</h3><p>Заявка оформляется в пару кликов, подтверждение — в течение часа.</p></div>
+      <div class="card"><h3>💳 Удобная оплата</h3><p>Очно при посещении или переводом по СБП.</p></div>
+    </div>
+  </section>
+
+  <section id="reviews" class="container" style="padding:2rem 1rem;">
+    <h2>Отзывы клиентов</h2>
+    <div id="reviewsList" class="grid-3" style="margin-top:1.5rem;"></div>
+  </section>
+
+  <footer class="container" style="padding:2rem 1rem;text-align:center;color:#636e72;font-size:.9rem;">
+    <p>© ContentLab, 2024. Работаем ежедневно с 09:00 до 22:00.</p>
+    <p><a href="privacy.html" target="_blank">Политика обработки ПДн</a> · <a href="consent.html" target="_blank">Согласие на обработку ПДн</a></p>
+  </footer>
+
+  <!-- Модалка зала -->
+  <dialog id="hallModal" class="modal">
+    <h2 id="modalHallName"></h2>
+    <p id="modalHallDesc" style="color:var(--muted);"></p>
+    <p><b>Площадь:</b> <span id="modalHallArea"></span></p>
+    <p><b>Высота потолков:</b> <span id="modalHallHeight"></span></p>
+    <p><b>Оборудование:</b> <span id="modalHallEquip"></span></p>
+    <p><b>Правила:</b> <span id="modalHallRules"></span></p>
+    <p><b>Цена:</b> <span id="modalHallPrice"></span> ₽/час</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="document.getElementById('hallModal').close()">Закрыть</button>
+      <a href="#" id="modalBookBtn" class="btn btn-primary">Забронировать</a>
+    </div>
+  </dialog>
+
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    // ===== Слайдер =====
+    const slides = document.getElementById('slides');
+    const total = slides.children.length;
+    const dotsBox = document.getElementById('dots');
+    let idx = 0;
+
+    for (let i = 0; i < total; i++) {
+      const b = document.createElement('button');
+      b.onclick = () => go(i);
+      dotsBox.appendChild(b);
+    }
+    const dots = [...dotsBox.children];
+
+    function go(i) {
+      idx = (i + total) % total;
+      slides.style.transform = `translateX(-${idx * 100}%)`;
+      dots.forEach((d, k) => d.classList.toggle('active', k === idx));
+    }
+    document.querySelector('.slider-prev').onclick = () => go(idx - 1);
+    document.querySelector('.slider-next').onclick = () => go(idx + 1);
+    setInterval(() => go(idx + 1), 6000);
+    go(0);
+
+    // ===== Модалка зала =====
+    function openHallModal(hallId) {
+      const hall = DB.get('halls').find(h => h.id === hallId);
+      if (!hall) return;
+      document.getElementById('modalHallName').textContent = hall.name;
+      document.getElementById('modalHallDesc').textContent = hall.description || '';
+      document.getElementById('modalHallArea').textContent = hall.area || '—';
+      document.getElementById('modalHallHeight').textContent = hall.height || '—';
+      document.getElementById('modalHallEquip').textContent = hall.equipment || '—';
+      document.getElementById('modalHallRules').textContent = hall.rules || '—';
+      document.getElementById('modalHallPrice').textContent = hall.basePrice;
+      document.getElementById('modalBookBtn').href = `booking.html?hall=${hall.id}`;
+      document.getElementById('hallModal').showModal();
+    }
+
+    // ===== Отзывы (только одобренные) =====
+    function renderReviews() {
+      const reviews = DB.get('reviews').filter(r => r.status === 'approved');
+      const users = DB.get('users');
+      const bookings = DB.get('bookings');
+      const box = document.getElementById('reviewsList');
+
+      if (!reviews.length) {
+        box.innerHTML = '<p style="color:var(--muted);">Пока нет одобренных отзывов.</p>';
+        return;
+      }
+
+      box.innerHTML = reviews.slice(-6).reverse().map(r => {
+        const u = users.find(x => x.id === r.userId);
+        const b = bookings.find(x => x.id === r.bookingId);
+        const hall = b ? DB.get('halls').find(h => h.id === b.hallId) : null;
+        const authorName = u ? u.fullName.split(' ')[0] + ' ' + (u.fullName.split(' ')[1]?.[0] || '') + '.' : 'Клиент';
+        return `
+          <article class="card">
+            <h3>${escapeHTML(hall?.name || 'Зал')}</h3>
+            <p style="color:#f1c40f;font-size:1.1rem;">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</p>
+            <p>${escapeHTML(r.comment || '')}</p>
+            <small style="color:var(--muted);">— ${escapeHTML(authorName)}, ${new Date(r.createdAt).toLocaleDateString('ru-RU')}</small>
+          </article>`;
+      }).join('');
+    }
+
+    renderReviews();
+  </script>
+</body>
+</html>

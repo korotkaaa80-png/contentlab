@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Личный кабинет — ContentLab</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a href="index.html" class="logo">ContentLab</a>
+    <nav>
+      <a href="booking.html" class="btn btn-primary">+ Новая заявка</a>
+      <a href="#" id="logoutBtn">Выйти</a>
+    </nav>
+  </header>
+
+  <main class="container" style="padding:2rem 1rem;">
+    <h1 id="hello"></h1>
+
+    <div class="tabs" style="display:flex;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap;">
+      <button class="btn tab-btn btn-primary" data-tab="bookings">Мои заявки</button>
+      <button class="btn tab-btn" data-tab="reviews">Мои отзывы</button>
+      <button class="btn tab-btn" data-tab="profile">Профиль</button>
+    </div>
+
+    <section id="tab-bookings">
+      <div id="bookingsList" class="grid-3"></div>
+    </section>
+
+    <section id="tab-reviews" style="display:none;">
+      <div id="reviewsList" class="grid-3"></div>
+    </section>
+
+    <section id="tab-profile" style="display:none;">
+      <form id="profileForm" class="card-form" style="max-width:520px;" novalidate>
+        <label>ФИО
+          <input name="fullName" readonly style="background:#f5f6fa;">
+        </label>
+        <label>Логин
+          <input name="login" readonly style="background:#f5f6fa;">
+        </label>
+        <label>Телефон
+          <input name="phone" placeholder="+7(999)123-45-67">
+          <span class="error" data-for="phone"></span>
+        </label>
+        <label>Email
+          <input name="email" type="email">
+          <span class="error" data-for="email"></span>
+        </label>
+        <fieldset style="border:none;padding:0;margin:1rem 0;">
+          <legend style="font-weight:600;margin-bottom:.5rem;">Смена пароля (необязательно)</legend>
+          <label>Новый пароль
+            <input name="newPassword" type="password" placeholder="≥ 8 символов">
+            <span class="error" data-for="newPassword"></span>
+          </label>
+          <label>Повторите пароль
+            <input name="confirmPassword" type="password">
+            <span class="error" data-for="confirmPassword"></span>
+          </label>
+        </fieldset>
+        <button class="btn btn-primary" type="submit">Сохранить</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Диалог переноса -->
+  <dialog id="rescheduleDialog" class="modal">
+    <form method="dialog" id="rescheduleForm">
+      <h2>Перенести съёмку</h2>
+      <p id="rescheduleInfo" style="color:var(--muted);font-size:.9rem;"></p>
+      <label>Новая дата и время
+        <input type="datetime-local" name="newDateStart" required>
+      </label>
+      <span class="error" data-for="newDateStart"></span>
+      <div class="modal-actions">
+        <button value="cancel" class="btn">Отмена</button>
+        <button value="save" class="btn btn-primary">Перенести</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Диалог отзыва -->
+  <dialog id="reviewDialog" class="modal">
+    <form method="dialog" id="reviewForm">
+      <h2 id="reviewTitle">Оставить отзыв</h2>
+      <label>Оценка
+        <select name="rating" required>
+          <option value="5">5 — отлично</option>
+          <option value="4">4 — хорошо</option>
+          <option value="3">3 — нормально</option>
+          <option value="2">2 — плохо</option>
+          <option value="1">1 — ужасно</option>
+        </select>
+      </label>
+      <label>Комментарий
+        <textarea name="comment" rows="4" maxlength="1000"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button value="cancel" class="btn">Отмена</button>
+        <button value="save" class="btn btn-primary">Отправить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    const user = Auth.current();
+    if (!user || user.role !== 'user') location.href = 'login.html';
+    document.getElementById('hello').textContent = 'Здравствуйте, ' + user.fullName;
+
+    let currentBookingId = null;
+    let editingReviewId = null;
+
+    // ---- Вкладки ----
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('btn-primary'));
+        btn.classList.add('btn-primary');
+        ['bookings','reviews','profile'].forEach(t => {
+          document.getElementById('tab-' + t).style.display = t === btn.dataset.tab ? '' : 'none';
+        });
+      };
+    });
+
+    // ---- Рендер заявок ----
+    function renderBookings() {
+      const all = DB.get('bookings').filter(b => b.userId === user.id);
+      const reviews = DB.get('reviews');
+      const box = document.getElementById('bookingsList');
+
+      if (!all.length) {
+        box.innerHTML = '<p>Пока нет заявок. <a href="booking.html">Создать первую</a></p>';
+        return;
+      }
+
+      const now = new Date();
+
+      box.innerHTML = all
+        .slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map(b => {
+          const rev = reviews.find(r => r.bookingId === b.id);
+          const date = new Date(b.dateStart).toLocaleString('ru-RU');
+          const statusClass = {
+            'Новая': 'status-new',
+            'Съемка назначена': 'status-ok',
+            'Завершено': 'status-done',
+            'Отменено': 'status-cancel'
+          }[b.status] || '';
+
+          const hoursLeft = (new Date(b.dateStart) - now) / 3600000;
+          const canCancel = b.status === 'Новая';
+          const canReschedule = (b.status === 'Новая' || b.status === 'Съемка назначена') && hoursLeft > 24;
+          const canReview = b.status === 'Завершено' && !rev;
+
+          return `
+            <article class="card">
+              <h3>${escapeHTML(b.hall)}</h3>
+              <p>${escapeHTML(date)} · ${b.duration || 1} ч.</p>
+              <p>Оплата: ${escapeHTML(b.payment)}</p>
+              ${b.options?.length ? `<p>Опции: ${b.options.map(o => escapeHTML(o)).join(', ')}</p>` : ''}
+              ${b.totalPrice ? `<p><b>Сумма: ${b.totalPrice} ₽</b></p>` : ''}
+              <span class="status ${statusClass}">${escapeHTML(b.status)}</span>
+              ${rev ? `<div style="margin-top:.75rem;padding:.75rem;background:#f8f9fb;border-radius:10px;">
+                <b>Ваш отзыв:</b> ${'★'.repeat(rev.rating)}${'☆'.repeat(5-rev.rating)}<br>
+                ${escapeHTML(rev.comment || '')}
+                ${rev.status === 'pending' ? '<br><small style="color:#e67e22;">На модерации</small>' : ''}
+              </div>` : ''}
+              <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem;">
+                ${canCancel ? `<button class="btn" data-cancel="${b.id}">Отменить</button>` : ''}
+                ${canReschedule ? `<button class="btn" data-reschedule="${b.id}">Перенести</button>` : ''}
+                ${canReview ? `<button class="btn btn-primary" data-review="${b.id}">Оставить отзыв</button>` : ''}
+              </div>
+            </article>`;
+        }).join('');
+
+      box.querySelectorAll('[data-cancel]').forEach(btn => {
+        btn.onclick = () => {
+          if (!confirm('Отменить заявку?')) return;
+          const bookings = DB.get('bookings');
+          const b = bookings.find(x => x.id === btn.dataset.cancel);
+          if (b) {
+            b.status = 'Отменено';
+            DB.set('bookings', bookings);
+            addNotification(user.id, `Заявка на «${b.hall}» отменена вами.`);
+            renderBookings();
+          }
+        };
+      });
+
+      box.querySelectorAll('[data-reschedule]').forEach(btn => {
+        btn.onclick = () => {
+          currentBookingId = btn.dataset.reschedule;
+          const b = DB.get('bookings').find(x => x.id === currentBookingId);
+          document.getElementById('rescheduleInfo').textContent =
+            `Текущее время: ${new Date(b.dateStart).toLocaleString('ru-RU')}`;
+          const dlg = document.getElementById('rescheduleDialog');
+          dlg.showModal();
+        };
+      });
+
+      box.querySelectorAll('[data-review]').forEach(btn => {
+        btn.onclick = () => {
+          currentBookingId = btn.dataset.review;
+          editingReviewId = null;
+          document.getElementById('reviewTitle').textContent = 'Оставить отзыв';
+          document.getElementById('reviewForm').reset();
+          document.getElementById('reviewDialog').showModal();
+        };
+      });
+    }
+
+    // ---- Уведомления ----
+    function addNotification(userId, text) {
+      const notifs = DB.get('notifications');
+      notifs.push({ id: DB.id(), userId, text, isRead: false, createdAt: new Date().toISOString() });
+      DB.set('notifications', notifs);
+    }
+
+    // ---- Перенос ----
+    document.getElementById('rescheduleForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const dlg = document.getElementById('rescheduleDialog');
+      if (e.submitter?.value === 'cancel') { dlg.close(); return; }
+
+      const val = e.target.elements.newDateStart.value;
+      const errBox = e.target.querySelector('.error[data-for="newDateStart"]');
+      errBox.textContent = '';
+
+      if (!val) { errBox.textContent = 'Укажите дату и время'; return; }
+      const newDate = new Date(val);
+      if (newDate - new Date() < 24 * 3600000) {
+        errBox.textContent = 'Перенос возможен не позднее чем за 24 часа';
+        return;
+      }
+
+      const bookings = DB.get('bookings');
+      const b = bookings.find(x => x.id === currentBookingId);
+      if (!b) return;
+
+      // проверка пересечения
+      const newDateStr = val.slice(0, 10);
+      const newHour = new Date(val).getHours();
+      const dur = b.duration || 1;
+      const conflict = bookings.some(o =>
+        o.id !== b.id &&
+        o.hallId === b.hallId &&
+        o.status !== 'Отменено' &&
+        o.dateStart.startsWith(newDateStr) &&
+        (() => {
+          const oStart = new Date(o.dateStart).getHours();
+          const oEnd = oStart + (o.duration || 1);
+          return newHour < oEnd && (newHour + dur) > oStart;
+        })()
+      );
+      if (conflict) { errBox.textContent = 'Это время уже занято'; return; }
+
+      b.dateStart = val;
+      DB.set('bookings', bookings);
+      addNotification(user.id, `Заявка на «${b.hall}» перенесена на ${new Date(val).toLocaleString('ru-RU')}.`);
+      dlg.close();
+      renderBookings();
+    });
+
+    // ---- Отзывы ----
+    function renderReviews() {
+      const all = DB.get('reviews').filter(r => {
+        const b = DB.get('bookings').find(x => x.id === r.bookingId);
+        return b && b.userId === user.id;
+      });
+      const box = document.getElementById('reviewsList');
+
+      if (!all.length) {
+        box.innerHTML = '<p>У вас пока нет отзывов.</p>';
+        return;
+      }
+
+      box.innerHTML = all.map(r => {
+        const b = DB.get('bookings').find(x => x.id === r.bookingId);
+        return `
+          <article class="card">
+            <h3>${escapeHTML(b?.hall || '—')}</h3>
+            <p>${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</p>
+            <p>${escapeHTML(r.comment || '')}</p>
+            <small style="color:var(--muted);">${new Date(r.createdAt).toLocaleString('ru-RU')}</small>
+            <p><small style="color:${r.status === 'approved' ? 'var(--success)' : r.status === 'hidden' ? 'var(--error)' : '#e67e22'};">
+              ${r.status === 'approved' ? 'Одобрен' : r.status === 'hidden' ? 'Скрыт' : 'На модерации'}
+            </small></p>
+            <div style="display:flex;gap:.5rem;margin-top:.5rem;">
+              <button class="btn" data-edit-review="${r.id}">Редактировать</button>
+              <button class="btn" data-del-review="${r.id}">Удалить</button>
+            </div>
+          </article>`;
+      }).join('');
+
+      box.querySelectorAll('[data-edit-review]').forEach(btn => {
+        btn.onclick = () => {
+          const r = DB.get('reviews').find(x => x.id === btn.dataset.editReview);
+          if (!r) return;
+          editingReviewId = r.id;
+          currentBookingId = r.bookingId;
+          const f = document.getElementById('reviewForm');
+          f.elements.rating.value = r.rating;
+          f.elements.comment.value = r.comment || '';
+          document.getElementById('reviewTitle').textContent = 'Редактировать отзыв';
+          document.getElementById('reviewDialog').showModal();
+        };
+      });
+
+      box.querySelectorAll('[data-del-review]').forEach(btn => {
+        btn.onclick = () => {
+          if (!confirm('Удалить отзыв?')) return;
+          const reviews = DB.get('reviews').filter(x => x.id !== btn.dataset.delReview);
+          DB.set('reviews', reviews);
+          renderReviews();
+          renderBookings();
+        };
+      });
+    }
+
+    document.getElementById('reviewForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const dlg = document.getElementById('reviewDialog');
+      if (e.submitter?.value === 'cancel') { dlg.close(); return; }
+
+      const f = e.target;
+      const reviews = DB.get('reviews');
+
+      if (editingReviewId) {
+        const r = reviews.find(x => x.id === editingReviewId);
+        if (r) {
+          r.rating = +f.elements.rating.value;
+          r.comment = f.elements.comment.value.trim();
+          r.status = 'pending';
+          r.updatedAt = new Date().toISOString();
+        }
+      } else {
+        reviews.push({
+          id: DB.id(),
+          bookingId: currentBookingId,
+          userId: user.id,
+          rating: +f.elements.rating.value,
+          comment: f.elements.comment.value.trim(),
+          status: 'pending',
+          createdAt: new Date().toISOString()
+        });
+      }
+      DB.set('reviews', reviews);
+      dlg.close();
+      f.reset();
+      renderReviews();
+      renderBookings();
+    });
+
+    // ---- Профиль ----
+    function renderProfile() {
+      const f = document.getElementById('profileForm');
+      f.elements.fullName.value = user.fullName;
+      f.elements.login.value = user.login;
+      f.elements.phone.value = user.phone || '';
+      f.elements.email.value = user.email || '';
+    }
+
+    document.getElementById('profileForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const f = e.target;
+      f.querySelectorAll('.error').forEach(x => x.textContent = '');
+
+      const phone = f.elements.phone.value.trim();
+      const email = f.elements.email.value.trim();
+      const newPassword = f.elements.newPassword.value;
+      const confirmPassword = f.elements.confirmPassword.value;
+
+      const rePhone = /^\+7\(\d{3}\)\d{3}-\d{2}-\d{2}$/;
+      const reEmail = /^\S+@\S+\.\S+$/;
+      let ok = true;
+
+      if (!rePhone.test(phone)) {
+        f.querySelector('.error[data-for="phone"]').textContent = 'Формат: +7(ХХХ)ХХХ-ХХ-ХХ';
+        ok = false;
+      }
+      if (!reEmail.test(email)) {
+        f.querySelector('.error[data-for="email"]').textContent = 'Некорректный email';
+        ok = false;
+      }
+      if (newPassword || confirmPassword) {
+        if (newPassword.length < 8) {
+          f.querySelector('.error[data-for="newPassword"]').textContent = 'Минимум 8 символов';
+          ok = false;
+        }
+        if (newPassword !== confirmPassword) {
+          f.querySelector('.error[data-for="confirmPassword"]').textContent = 'Пароли не совпадают';
+          ok = false;
+        }
+      }
+      if (!ok) return;
+
+      const users = DB.get('users');
+      const u = users.find(x => x.id === user.id);
+      if (u) {
+        u.phone = phone;
+        u.email = email;
+        if (newPassword) u.passwordHash = hashPassword(newPassword);
+        DB.set('users', users);
+      }
+      alert('Профиль обновлён');
+      f.reset();
+      renderProfile();
+    });
+
+    renderBookings();
+    renderReviews();
+    renderProfile();
+  </script>
+</body>
+</html>
