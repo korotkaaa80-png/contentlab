@@ -1,4 +1,3 @@
-// «База данных» на localStorage
 const DB = {
   get(key, fallback = []) {
     try {
@@ -14,7 +13,6 @@ const DB = {
   }
 };
 
-// ===== ХЕШИРОВАНИЕ =====
 function hashPassword(str) {
   let h = 5381;
   for (let i = 0; i < str.length; i++) {
@@ -23,7 +21,6 @@ function hashPassword(str) {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
-// ===== ИНИЦИАЛИЗАЦИЯ СУЩНОСТЕЙ =====
 (function initDatabase() {
   const defaults = {
     halls: [
@@ -50,7 +47,6 @@ function hashPassword(str) {
   }
 })();
 
-// ===== СОЗДАНИЕ АДМИНА =====
 (function initAdmin() {
   const users = DB.get('users');
   const hasAdmin = users.some(u => u.role === 'admin' && u.login === 'admin');

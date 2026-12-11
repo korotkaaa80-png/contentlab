@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Вход — ContentLab</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="CSS/style.css">
 </head>
 <body class="auth-page">
   <main class="auth-card">
@@ -25,8 +25,10 @@
 
   <script src="js/db.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/common.js"></script>
   <script>
     const form = document.getElementById('loginForm');
+    
     form.addEventListener('submit', e => {
       e.preventDefault();
       form.querySelectorAll('.error').forEach(x => x.textContent = '');
@@ -47,7 +49,6 @@
       }
 
       try {
-        // Обратите внимание: убрали слово await, так как теперь код работает моментально
         const user = Auth.login(login, password);
         location.href = user.role === 'admin' ? 'admin.html' : 'cabinet.html';
       } catch (ex) {
@@ -57,7 +58,5 @@
       }
     });
   </script>
-</body>
-</html>
 </body>
 </html>

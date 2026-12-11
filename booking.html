@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Новая заявка — ContentLab</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="CSS/style.css">
 </head>
 <body>
   <header class="site-header">
@@ -18,60 +18,44 @@
   <main class="container" style="max-width:900px;padding-top:2rem;">
     <h1>Оформить заявку</h1>
     <div class="grid-3" style="grid-template-columns:2fr 1fr;gap:2rem;align-items:start;">
-
       <form id="bookingForm" class="card-form" novalidate style="margin:0;">
         <label>Съемочный зал
-          <select name="hall" id="hallSelect" required>
-            <option value="">— выберите зал —</option>
-          </select>
+          <select name="hall" id="hallSelect" required><option value="">— выберите зал —</option></select>
         </label>
-
         <div id="calendarContainer" style="display:none;">
           <p><b>Выберите дату и время:</b></p>
           <div class="calendar-grid" id="calendarGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:1rem;"></div>
           <div id="timeSlots" class="time-slots" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:1rem;"></div>
         </div>
-
         <label>Продолжительность (часы)
           <input type="number" name="duration" id="durationInput" min="1" max="12" value="1" required>
-          <small>От 1 до 12 часов</small>
         </label>
-
-        <label>Дополнительные опции (удерживайте Ctrl/Cmd)
+        <label>Дополнительные опции
           <select name="options" id="optionsSelect" multiple size="4"></select>
         </label>
-
-        <label>Промокод (необязательно)
+        <label>Промокод
           <input type="text" id="promoInput" placeholder="Например, START10">
           <small id="promoStatus" style="color:var(--muted);"></small>
         </label>
-
         <fieldset>
           <legend>Способ оплаты</legend>
           <label class="radio-row"><input type="radio" name="payment" value="Очно" checked> Очно при посещении</label>
           <label class="radio-row"><input type="radio" name="payment" value="СБП"> Перевод по СБП</label>
         </fieldset>
-
         <button type="submit" class="btn btn-primary" style="width:100%;">Отправить заявку</button>
       </form>
 
       <aside class="card" style="position:sticky;top:80px;">
         <h3>Стоимость</h3>
-        <div style="margin-bottom:1rem;font-size:1.2rem;">
-          Итого: <strong id="totalPrice" style="color:var(--primary);">0</strong> ₽
-        </div>
+        <div style="margin-bottom:1rem;font-size:1.2rem;">Итого: <strong id="totalPrice" style="color:var(--primary);">0</strong> ₽</div>
         <div id="priceBreakdown" style="font-size:.9rem;color:var(--muted);"></div>
       </aside>
     </div>
   </main>
 
-  <!-- Заглушка СБП (выезжает слева) -->
   <div id="sbpOverlay" class="sbp-overlay">
     <div class="sbp-content">
-      
-      <!-- Картинка с QR-кодом -->
-      <img src="images/qr.jpg" alt="QR-код для оплаты по СБП" class="sbp-qr-img">
-      
+      <img src="images/qr.jpg" alt="QR-код" class="sbp-qr-img">
       <h3>Оплата по СБП</h3>
       <p>Отсканируйте QR-код в приложении банка для оплаты.</p>
       <button type="button" class="btn btn-primary" id="sbpCloseBtn">Я оплатил</button>
@@ -84,7 +68,6 @@
   <script>
     const user = Auth.current();
     if (!user || user.role !== 'user') location.href = 'login.html';
-
     const halls = DB.get('halls');
     const services = DB.get('services');
     let currentDate = new Date();
@@ -93,304 +76,115 @@
     let selectedHall = null;
     let appliedPromo = null;
 
-    // ---- Заполнение селектов ----
     const hallSelect = document.getElementById('hallSelect');
     halls.forEach(h => hallSelect.add(new Option(h.name, h.id)));
-
     const optionsSelect = document.getElementById('optionsSelect');
     services.forEach(s => optionsSelect.add(new Option(`${s.name} (+${s.price}₽)`, s.id)));
 
-    // ---- Предустановка зала из URL ----
-    const preset = new URLSearchParams(location.search).get('hall');
-    if (preset) {
-      const found = halls.find(h => h.id === preset || h.name === preset);
-      if (found) {
-        hallSelect.value = found.id;
-        selectedHall = found.id;
-        selectedDateStr = currentDate.toISOString().slice(0, 10);
-        document.getElementById('calendarContainer').style.display = 'block';
-        renderCalendar();
-        renderTimeSlots();
-        calculatePrice();
-      }
-    }
-
-    // ---- Календарь ----
     function renderCalendar() {
       if (!selectedHall) return;
       document.getElementById('calendarContainer').style.display = 'block';
       const grid = document.getElementById('calendarGrid');
       grid.innerHTML = '';
-
       ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(d => {
         const div = document.createElement('div');
-        div.textContent = d;
-        div.style.cssText = 'font-weight:bold;text-align:center;font-size:.8rem;color:var(--muted);';
+        div.textContent = d; div.style.cssText = 'font-weight:bold;text-align:center;font-size:.8rem;color:var(--muted);';
         grid.appendChild(div);
       });
-
-      const year = currentDate.getFullYear();
-      const month = currentDate.getMonth();
-      const firstDay = new Date(year, month, 1);
-      const lastDay = new Date(year, month + 1, 0);
-      const startDay = (firstDay.getDay() + 6) % 7;
-
-      for (let i = 0; i < startDay; i++) grid.appendChild(document.createElement('div'));
-
+      const year = currentDate.getFullYear(), month = currentDate.getMonth();
+      const firstDay = new Date(year, month, 1), lastDay = new Date(year, month + 1, 0);
+      for (let i = 0; i < (firstDay.getDay() + 6) % 7; i++) grid.appendChild(document.createElement('div'));
       const todayStr = new Date().toISOString().slice(0, 10);
-
       for (let d = 1; d <= lastDay.getDate(); d++) {
         const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn';
-        btn.textContent = d;
-        btn.style.padding = '0.5rem';
-        btn.style.fontSize = '.85rem';
-
-        if (dateStr < todayStr) {
-          btn.disabled = true;
-          btn.style.opacity = '0.35';
-        } else if (dateStr === selectedDateStr) {
-          btn.classList.add('btn-primary');
-        }
-
-        btn.onclick = () => {
-          selectedDateStr = dateStr;
-          selectedTimeStr = null;
-          renderCalendar();
-          renderTimeSlots();
-          calculatePrice();
-        };
+        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn'; btn.textContent = d; btn.style.padding = '0.5rem';
+        if (dateStr < todayStr) { btn.disabled = true; btn.style.opacity = '0.35'; }
+        else if (dateStr === selectedDateStr) btn.classList.add('btn-primary');
+        btn.onclick = () => { selectedDateStr = dateStr; selectedTimeStr = null; renderCalendar(); renderTimeSlots(); calculatePrice(); };
         grid.appendChild(btn);
       }
     }
 
-    // ---- Слоты ----
     function renderTimeSlots() {
       if (!selectedHall || !selectedDateStr) return;
-      const box = document.getElementById('timeSlots');
-      box.innerHTML = '';
-
-      const bookings = DB.get('bookings').filter(b =>
-        b.hallId === selectedHall &&
-        b.status !== 'Отменено' &&
-        b.dateStart.startsWith(selectedDateStr)
-      );
-
+      const box = document.getElementById('timeSlots'); box.innerHTML = '';
+      const bookings = DB.get('bookings').filter(b => b.hallId === selectedHall && b.status !== 'Отменено' && b.dateStart.startsWith(selectedDateStr));
       for (let h = 9; h <= 21; h++) {
         const timeStr = String(h).padStart(2, '0') + ':00';
-        const isOccupied = bookings.some(b => {
-          const bStart = new Date(b.dateStart).getHours();
-          const bEnd = bStart + (b.duration || 1);
-          return h >= bStart && h < bEnd;
-        });
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = timeStr;
-        btn.className = 'btn';
-        btn.style.fontSize = '.85rem';
-
-        if (isOccupied) {
-          btn.disabled = true;
-          btn.style.opacity = '0.5';
-          btn.style.textDecoration = 'line-through';
-        } else if (timeStr === selectedTimeStr) {
-          btn.classList.add('btn-primary');
-        }
-
-        btn.onclick = () => {
-          selectedTimeStr = timeStr;
-          renderTimeSlots();
-          calculatePrice();
-        };
+        const isOccupied = bookings.some(b => { const bStart = new Date(b.dateStart).getHours(); return h >= bStart && h < bStart + (b.duration || 1); });
+        const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = timeStr; btn.className = 'btn';
+        if (isOccupied) { btn.disabled = true; btn.style.opacity = '0.5'; btn.style.textDecoration = 'line-through'; }
+        else if (timeStr === selectedTimeStr) btn.classList.add('btn-primary');
+        btn.onclick = () => { selectedTimeStr = timeStr; renderTimeSlots(); calculatePrice(); };
         box.appendChild(btn);
       }
     }
 
-    // ---- Проверка пересечения ----
-    function hasOverlap(hallId, dateStr, startHour, duration) {
-      const bookings = DB.get('bookings').filter(b =>
-        b.hallId === hallId &&
-        b.status !== 'Отменено' &&
-        b.dateStart.startsWith(dateStr)
-      );
-      const endHour = startHour + duration;
-      return bookings.some(b => {
-        const bStart = new Date(b.dateStart).getHours();
-        const bEnd = bStart + (b.duration || 1);
-        return startHour < bEnd && endHour > bStart;
-      });
-    }
-
-    // ---- Промокод ----
     document.getElementById('promoInput').addEventListener('input', e => {
-      const code = e.target.value.trim().toUpperCase();
-      const status = document.getElementById('promoStatus');
-      appliedPromo = null;
-
-      if (!code) {
-        status.textContent = '';
-        calculatePrice();
-        return;
-      }
-
+      const code = e.target.value.trim().toUpperCase(); const status = document.getElementById('promoStatus'); appliedPromo = null;
+      if (!code) { status.textContent = ''; calculatePrice(); return; }
       const promo = DB.get('promoCodes').find(p => p.code.toUpperCase() === code);
-      if (!promo) {
-        status.textContent = 'Промокод не найден';
-        status.style.color = 'var(--error)';
-      } else if (promo.validUntil && new Date(promo.validUntil) < new Date()) {
-        status.textContent = 'Срок действия истёк';
-        status.style.color = 'var(--error)';
-      } else if (promo.used >= promo.limit) {
-        status.textContent = 'Лимит использований исчерпан';
-        status.style.color = 'var(--error)';
-      } else {
-        appliedPromo = promo;
-        status.textContent = `Применён: −${promo.discount}${promo.type === 'percent' ? '%' : '₽'}`;
-        status.style.color = 'var(--success)';
-      }
+      if (!promo) { status.textContent = 'Не найден'; status.style.color = 'var(--error)'; }
+      else if (promo.validUntil && new Date(promo.validUntil) < new Date()) { status.textContent = 'Истёк'; status.style.color = 'var(--error)'; }
+      else if (promo.used >= promo.limit) { status.textContent = 'Лимит исчерпан'; status.style.color = 'var(--error)'; }
+      else { appliedPromo = promo; status.textContent = `Применён: −${promo.discount}${promo.type === 'percent' ? '%' : '₽'}`; status.style.color = 'var(--success)'; }
       calculatePrice();
     });
 
-    // ---- Калькулятор ----
     function calculatePrice() {
       const hall = halls.find(h => h.id === selectedHall);
       const duration = +document.getElementById('durationInput').value || 1;
       const selectedOptions = [...document.getElementById('optionsSelect').selectedOptions].map(o => o.value);
-
-      if (!hall) {
-        document.getElementById('totalPrice').textContent = '0';
-        document.getElementById('priceBreakdown').innerHTML = '';
-        return;
-      }
-
+      if (!hall) { document.getElementById('totalPrice').textContent = '0'; document.getElementById('priceBreakdown').innerHTML = ''; return; }
       const isWeekend = selectedDateStr && [0, 6].includes(new Date(selectedDateStr).getDay());
-      let base = hall.basePrice * duration;
-      if (isWeekend) base *= 1.2;
-
-      let optionsPrice = 0;
-      selectedOptions.forEach(id => {
-        const s = services.find(x => x.id === id);
-        if (s) optionsPrice += s.price;
-      });
-
-      let subtotal = base + optionsPrice;
-      let discount = 0;
-      if (appliedPromo) {
-        discount = appliedPromo.type === 'percent'
-          ? Math.round(subtotal * appliedPromo.discount / 100)
-          : appliedPromo.discount;
-      }
+      let base = hall.basePrice * duration; if (isWeekend) base *= 1.2;
+      let optionsPrice = 0; selectedOptions.forEach(id => { const s = services.find(x => x.id === id); if (s) optionsPrice += s.price; });
+      let subtotal = base + optionsPrice; let discount = 0;
+      if (appliedPromo) discount = appliedPromo.type === 'percent' ? Math.round(subtotal * appliedPromo.discount / 100) : appliedPromo.discount;
       const total = Math.max(0, subtotal - discount);
-
       document.getElementById('totalPrice').textContent = total;
-      document.getElementById('priceBreakdown').innerHTML = `
-        <p>Зал: ${hall.basePrice} ₽ × ${duration} ч. ${isWeekend ? '(+20% выходные)' : ''}</p>
-        <p>Опции: ${optionsPrice} ₽</p>
-        ${discount ? `<p style="color:var(--success);">Скидка: −${discount} ₽</p>` : ''}
-      `;
+      document.getElementById('priceBreakdown').innerHTML = `<p>Зал: ${hall.basePrice} ₽ × ${duration} ч.</p><p>Опции: ${optionsPrice} ₽</p>${discount ? `<p style="color:var(--success);">Скидка: −${discount} ₽</p>` : ''}`;
     }
 
-    // ---- Слушатели полей ----
     hallSelect.addEventListener('change', e => {
       selectedHall = e.target.value;
-      if (selectedHall) {
-        if (!selectedDateStr) selectedDateStr = new Date().toISOString().slice(0, 10);
-        renderCalendar();
-        renderTimeSlots();
-      } else {
-        document.getElementById('calendarContainer').style.display = 'none';
-      }
+      if (selectedHall) { if (!selectedDateStr) selectedDateStr = new Date().toISOString().slice(0, 10); renderCalendar(); renderTimeSlots(); }
+      else document.getElementById('calendarContainer').style.display = 'none';
       calculatePrice();
     });
-    
-    document.getElementById('durationInput').addEventListener('input', () => {
-      renderTimeSlots();
-      calculatePrice();
-    });
+    document.getElementById('durationInput').addEventListener('input', () => { renderTimeSlots(); calculatePrice(); });
     optionsSelect.addEventListener('change', calculatePrice);
 
-    // ---- Логика выезжающей панели СБП ----
     const sbpOverlay = document.getElementById('sbpOverlay');
-    const sbpCloseBtn = document.getElementById('sbpCloseBtn');
-    const paymentRadios = document.querySelectorAll('input[name="payment"]');
-
-    paymentRadios.forEach(radio => {
+    document.querySelectorAll('input[name="payment"]').forEach(radio => {
       radio.addEventListener('change', (e) => {
-        if (e.target.value === 'СБП') {
-          sbpOverlay.classList.add('is-active');
-        } else {
-          sbpOverlay.classList.remove('is-active');
-        }
+        if (e.target.value === 'СБП') sbpOverlay.classList.add('is-active');
+        else sbpOverlay.classList.remove('is-active');
       });
     });
+    document.getElementById('sbpCloseBtn').addEventListener('click', () => sbpOverlay.classList.remove('is-active'));
 
-    sbpCloseBtn.addEventListener('click', () => {
-      sbpOverlay.classList.remove('is-active');
-    });
-
-    sbpOverlay.addEventListener('click', (e) => {
-      if (e.target === sbpOverlay) {
-        sbpOverlay.classList.remove('is-active');
-      }
-    });
-
-    // ---- Отправка формы ----
     document.getElementById('bookingForm').addEventListener('submit', e => {
       e.preventDefault();
       if (!selectedHall) return showToast('Выберите зал', 'error');
-      if (!selectedDateStr || !selectedTimeStr) return showToast('Выберите дату и время', 'error');
-
+      if (!selectedDateStr || !selectedTimeStr) return showToast('Выберите время', 'error');
       const duration = +document.getElementById('durationInput').value;
       const startHour = +selectedTimeStr.slice(0, 2);
-
-      if (startHour + duration > 22) {
-        return showToast('Съёмка должна заканчиваться не позднее 22:00', 'error');
-      }
-      if (hasOverlap(selectedHall, selectedDateStr, startHour, duration)) {
-        return showToast('Выбранный интервал пересекается с существующей бронью. Выберите другое время.', 'error');
-      }
-
+      if (startHour + duration > 22) return showToast('Съёмка должна заканчиваться не позднее 22:00', 'error');
       const bookings = DB.get('bookings');
-      const bookingId = DB.id();
       const hallName = halls.find(h => h.id === selectedHall).name;
-      const finalPrice = +document.getElementById('totalPrice').textContent;
-
       bookings.push({
-        id: bookingId,
-        userId: user.id,
-        hallId: selectedHall,
-        hall: hallName,
-        dateStart: `${selectedDateStr}T${selectedTimeStr}`,
-        duration,
-        options: [...document.getElementById('optionsSelect').selectedOptions].map(o => o.value),
-        promoCode: appliedPromo ? appliedPromo.code : null,
-        totalPrice: finalPrice,
-        payment: document.querySelector('input[name="payment"]:checked')?.value || 'Очно',
-        status: 'Новая',
-        createdAt: new Date().toISOString()
+        id: DB.id(), userId: user.id, hallId: selectedHall, hall: hallName,
+        dateStart: `${selectedDateStr}T${selectedTimeStr}`, duration, options: [...document.getElementById('optionsSelect').selectedOptions].map(o => o.value),
+        promoCode: appliedPromo ? appliedPromo.code : null, totalPrice: +document.getElementById('totalPrice').textContent,
+        payment: document.querySelector('input[name="payment"]:checked')?.value || 'Очно', status: 'Новая', createdAt: new Date().toISOString()
       });
       DB.set('bookings', bookings);
-
-      if (appliedPromo) {
-        const promos = DB.get('promoCodes');
-        const p = promos.find(x => x.id === appliedPromo.id);
-        if (p) { p.used = (p.used || 0) + 1; DB.set('promoCodes', promos); }
-      }
-
+      if (appliedPromo) { const promos = DB.get('promoCodes'); const p = promos.find(x => x.id === appliedPromo.id); if (p) { p.used++; DB.set('promoCodes', promos); } }
       const notifs = DB.get('notifications');
-      notifs.push({
-        id: DB.id(),
-        userId: user.id,
-        text: `Заявка на «${hallName}» (${selectedDateStr} ${selectedTimeStr}, ${duration} ч.) создана. Ожидайте подтверждения.`,
-        isRead: false,
-        createdAt: new Date().toISOString()
-      });
+      notifs.push({ id: DB.id(), userId: user.id, text: `Заявка на «${hallName}» создана.`, isRead: false, createdAt: new Date().toISOString() });
       DB.set('notifications', notifs);
-
-      showToast('Заявка отправлена администратору!', 'success');
+      showToast('Заявка отправлена!', 'success');
       setTimeout(() => { location.href = 'cabinet.html'; }, 1500);
     });
   </script>
